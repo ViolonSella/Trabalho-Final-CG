@@ -1,5 +1,34 @@
 // Arquivo armazenador das estruturas geometricas dos objetos do jogo
+/*use crate::matematica::{Matriz4, Vetor3} 
+#[derive(Clone)] 
+pub struct Malha {
+    pub vertices: Vec<Vetor3>, 
+    pub faces: Vec<Vec<usize>>,
+} 
 
+pub fn criar_malha_cubo(aresta: f64) -> Malha {
+    let h = aresta * 0.5;
+    let vertices = vec![
+        Vetor3::novo(-h, -h, h),
+        Vetor3::novo(h, -h, h),
+        Vetor3::novo(h, h, h),
+        Vetor3::novo(-h, h, h),
+        Vetor3::novo(-h, -h, -h),
+        Vetor3::novo(h, -h, -h),
+        Vetor3::novo(h, h, -h),
+        Vetor3::novo(-h, h, -h),
+    ];
+    let faces = vec![
+        vec![0, 1, 2, 3],
+        vec![1, 5, 6, 2],
+        vec![5, 4, 7, 6],
+        vec![4, 0, 3, 7],
+        vec![3, 2, 6, 7],
+        vec![4, 5, 1, 0],
+    ];
+    Malha { vertices, faces }
+}
+*/
 pub struct Vertex {
     pub x: f32, pub y: f32, pub z: f32,
 }
