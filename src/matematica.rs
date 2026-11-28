@@ -40,12 +40,13 @@ impl Vetor3 {
         )
     }
 
-    pub fn norma_quadrada(self) -> f64 {
-        self.produto_escalar(self)
-    }
+    // pub fn norma_quadrada(self) -> f64 {
+    //     self.produto_escalar(self)
+    // }
 
     pub fn norma(self) -> f64 {
-        self.norma_quadrada().sqrt()
+        // self.norma_quadrada().sqrt()
+        self.produto_escalar(self).sqrt()
     }
 
     pub fn normalizar(self) -> Self {
@@ -150,7 +151,7 @@ pub fn projetar_ortografico(v: Vetor3, largura: usize, altura: usize) -> Vertice
 
     let u = ((v.x + larg_visao * 0.5) / larg_visao) * ((largura - 1) as f64);
     let v_tela = ((alt_visao * 0.5 - v.y) / alt_visao) * ((altura - 1) as f64);
-    let profundidade = (z_longe - v.z) / (z_longe - z_perto);
+    let profundidade = (z_longe -v.z) / (z_longe - z_perto);
     VerticeProjetado {
         u,
         v: v_tela,
