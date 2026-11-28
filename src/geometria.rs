@@ -1,5 +1,5 @@
 // Arquivo armazenador das estruturas geometricas dos objetos do jogo
-/*use crate::matematica::{Matriz4, Vetor3} 
+use crate::matematica::{Matriz4, Vetor3} 
 #[derive(Clone)] 
 pub struct Malha {
     pub vertices: Vec<Vetor3>, 
@@ -28,25 +28,54 @@ pub fn criar_malha_cubo(aresta: f64) -> Malha {
     ];
     Malha { vertices, faces }
 }
-*/
-pub struct Vertex {
-    pub x: f32, pub y: f32, pub z: f32,
-}
 
-pub struct Edge {
-    pub origin: usize,  
-    pub destiny: usize,  
-}
+pub fn criar_malha_esfera(raio: f64, pilhas: usize, fatias: usize) -> Malha {
+    let mut vertices = vec![Vetor3::novo(0.0, raio, 0.0)];
+    for i in 1..pilhas {
+        let phi = std::f64::consts::PI * (i as f64) / (pilhas as f64);
+        let (sin_phi, cos_phi) = phi.sin_cos();
+        for j in 0..fatias {
+            let theta = 2.0 * std::f64::consts::PI * (j as f64) / (fatias as f64);
+            let (sin_th, cos_th) = theta.sin_cos();
+            vertices.push(Vetor3::novo(
+                raio * sin_phi * cos_th,
+                raio * cos_phi,
+                raio * sin_phi * sin_th,
+            ));
+        }
+    }
+    vertices.push(Vetor3::novo(0.0, -raio, 0.0));
 
-pub struct Face {
-    pub base_edge: usize, 
-}
+    let mut faces = Vec::new();
+    let idx_topo = 0;
+    let idx_base = vertices.len() - 1;
 
-pub struct Polyhedron {
-    pub vertexes: Vec<Vertex>, 
-    pub edges: Vec<Edge>,   
-    pub faces: Vec<Face>,
-}   
+    for j in 0..fatias {
+        let j_prox = (j + 1) % fatias;
+        faces.push(vec![idx_topo, 1 + j, 1 + j_prox]);
+    }
+
+    for i in 0..(pilhas - 2) {
+        let inicio_linha = 1 + i * fatias;
+        let inicio_prox = 1 + (i + 1) * fatias;
+        for j in 0..fatias {
+            let j_prox = (j + 1) % fatias;
+            let p0 = inicio_linha + j;
+            let p1 = inicio_linha + j_prox;
+            let p2 = inicio_prox + j_prox;
+            let p3 = inicio_prox + j;
+            faces.push(vec![p0, p3, p2, p1]);
+        }
+    }
+
+    let inicio_ultima = 1 + (pilhas - 2) * fatias;
+    for j in 0..fatias {
+        let j_prox = (j + 1) % fatias;
+        faces.push(vec![idx_base, inicio_ultima + j_prox, inicio_ultima + j]);
+    }
+
+    Malha { vertices, faces }
+}
 // ----------------------------------FUNCAO A SER DISCUTIDA-------------------------------
 impl Polyhedron{
     pub fn generate(opcao:u16, initpoint: Vertex)->Self{
