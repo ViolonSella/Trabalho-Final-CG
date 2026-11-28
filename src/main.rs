@@ -1,5 +1,4 @@
-mod storage;
-
+mod geometria;
 
 fn main() {
     const screenWidth : u32 = 800;
@@ -10,7 +9,7 @@ fn main() {
     let mut spherePosition : (f64,f64)= (screenWidth+(0.2*screenWidth) as f64, screenHeight/2 as f64);
     let mut sunPosition: (f64,f64)= (-(0.2*screenWidth) as f64, screenHeight/2 as f64);
     let mut moonPosition: (f64,f64)= (-(0.2*screenWidth) as f64, screenHeight/2 as f64);
-    
+
 
     
 }

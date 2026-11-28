@@ -1,0 +1,1 @@
+// Arquivo para as mecanicas de jogo

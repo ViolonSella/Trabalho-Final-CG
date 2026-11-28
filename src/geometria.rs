@@ -1,3 +1,5 @@
+// Arquivo aramzenador das estruturas geometricas dos objetos do jogo
+
 pub struct Vertex {
     pub x: f32, pub y: f32, pub z: f32,
 }
@@ -18,8 +20,9 @@ pub struct Polyhedron {
 }   
 
 pub fn polyhedrons(){
-    vec<Polyhedron> polyhedrons = Vec_with_capacity(4);
     
+    vec<Polyhedron> polyhedrons = Vec_with_capacity(4);
+
     //Cubo
     let mut cubo = Polyhedron {
         vertexes: [
