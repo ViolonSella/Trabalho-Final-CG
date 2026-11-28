@@ -75,7 +75,14 @@ pub fn criar_malha_esfera(raio: f64, pilhas: usize, fatias: usize) -> Malha {
     }
 
     Malha { vertices, faces }
-}
+} 
+
+pub fn criar_malha_cacto(fator_escala: f64) -> Malha {
+    let partes = [
+        (0.0, 0.75, 0.0, 0.32, 1.50, 0.32),
+        (-0.34, 0.90, 0.0, 0.20, 0.55, 0.20),
+        (0.34, 0.70, 0.0, 0.20, 0.50, 0.20),
+    ];
 // ----------------------------------FUNCAO A SER DISCUTIDA-------------------------------
 impl Polyhedron{
     pub fn generate(opcao:u16, initpoint: Vertex)->Self{
