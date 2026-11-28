@@ -40,12 +40,13 @@ impl Vetor3 {
         )
     }
 
-    pub fn norma_quadrada(self) -> f64 {
-        self.produto_escalar(self)
-    }
+    // pub fn norma_quadrada(self) -> f64 {
+    //     self.produto_escalar(self)
+    // }
 
     pub fn norma(self) -> f64 {
-        self.norma_quadrada().sqrt()
+        // self.norma_quadrada().sqrt()
+        self.produto_escalar(self).sqrt()
     }
 
     pub fn normalizar(self) -> Self {
