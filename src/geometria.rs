@@ -1,4 +1,4 @@
-// Arquivo armazenador das estruturas geometricas dos objetos do jogo
+// Arquivo armazenador das estruturas geometricas dos objetos do jogo (Malhas)
 use crate::matematica::{Matriz4, Vetor3} 
 #[derive(Clone)] 
 pub struct Malha {
@@ -83,182 +83,90 @@ pub fn criar_malha_cacto(fator_escala: f64) -> Malha {
         (-0.34, 0.90, 0.0, 0.20, 0.55, 0.20),
         (0.34, 0.70, 0.0, 0.20, 0.50, 0.20),
     ];
-// ----------------------------------FUNCAO A SER DISCUTIDA-------------------------------
-impl Polyhedron{
-    pub fn generate(opcao:u16, initpoint: Vertex)->Self{
-        match opcao{
-            1=> // Cubo
-                Self{
-                    vertexes: vec! [
-                    Vertex{x:initpoint.x as f32, y:initpoint.y as f32, z:initpoint.z as f32}, //Base 
-                    Vertex{x:initpoint.x+5 as f32, y:initpoint.y as f32, z:initpoint.z as f32},
-                    Vertex{x:initpoint.x as f32, y:initpoint.y as f32, z:initpoint.z+5 as f32},
-                    Vertex{x:initpoint.x+5 as f32, y:initpoint.y as f32, z:initpoint.z+5 as f32},
-                                                                
-                    Vertex{x:initpoint.x as f32, y:initpoint.y+5 as f32, z:initpoint.z as f32}, //Topo 
-                    Vertex{x:initpoint.x+5 as f32, y:initpoint.y+5 as f32, z:initpoint.z as f32},
-                    Vertex{x:initpoint.x as f32, y:initpoint.y+5 as f32, z:initpoint.z+5 as f32},
-                    Vertex{x:initpoint.x+5 as f32, y:initpoint.y+5 as f32, z:initpoint.z+5 as f32},
+    let base = criar_malha_cubo(1.0);
+    let mut todos_v = Vec::new();
+    let mut todas_f = Vec::new();
+    let mut deslocamento = 0;
 
-                    Vertex{x:initpoint.x as f32, y:0 as f32, z:-2 as f32}, //Esquerda 
-                    Vertex{x:initpoint.x as f32, y:0 as f32, z:2 as f32},
-                    Vertex{x:initpoint.x as f32, y:5 as f32, z:-2 as f32},
-                    Vertex{x:initpoint.x as f32, y:5 as f32, z:0 as f32},
-                    
-                    Vertex{x:initpoint.x+5 as f32, y:0 as f32, z:-2 as f32}, //Direita
-                    Vertex{x:initpoint.x+5 as f32, y:0 as f32, z:2 as f32},
-                    Vertex{x:initpoint.x+5 as f32, y:5 as f32, z:-2 as f32},
-                    Vertex{x:initpoint.x+5 as f32, y:5 as f32, z:2 as f32},
-
-                    Vertex{x:initpoint.x as f32, y:0 as f32, z:2 as f32}, //Frente
-                    Vertex{x:initpoint.x as f32, y:5 as f32, z:2 as f32},
-                    Vertex{x:initpoint.x+5 as f32, y:0 as f32, z:2 as f32},
-                    Vertex{x:initpoint.x+5 as f32, y:5 as f32, z:2 as f32},
-                    
-                    Vertex{x:2 as f32, y:0 as f32, z:-2 as f32}, //Fundo
-                    Vertex{x:2 as f32, y:5 as f32, z:-2 as f32},
-                    Vertex{x:-2 as f32, y:0 as f32, z:-2 as f32},
-                    Vertex{x:-2 as f32, y:5 as f32, z:-2 as f32}                    
-                ],
-                edges: vec! [   
-                    Edge{origin: 0, destiny: 1}, //Base
-                    Edge{origin: 1, destiny: 2},
-                    Edge{origin: 2, destiny: 3},
-                    Edge{origin: 3, destiny: 0},
-                    
-                    Edge{origin: 4, destiny: 5}, //Topo
-                    Edge{origin: 5, destiny: 6},
-                    Edge{origin: 6, destiny: 7},
-                    Edge{origin: 7 , destiny: 4},
-
-                    Edge{origin:  8 , destiny: 9}, //Esquerda
-                    Edge{origin:  9 , destiny: 10},
-                    Edge{origin:  10 , destiny: 11},
-                    Edge{origin:  11 , destiny: 8},
-                    
-                    Edge{origin:  12 , destiny: 13}, //Direita
-                    Edge{origin:  13 , destiny: 14},
-                    Edge{origin:  14 , destiny: 15},
-                    Edge{origin:  15 , destiny: 12},
-                    
-                    Edge{origin:  16 , destiny: 17}, //Frente
-                    Edge{origin:  17 , destiny: 18},
-                    Edge{origin:  18 , destiny: 19},
-                    Edge{origin:  19, destiny: 16},
-                    
-                    Edge{origin:  20 , destiny: 21}, //Fundo
-                    Edge{origin:  21 , destiny: 22},
-                    Edge{origin:  22 , destiny: 23},
-                    Edge{origin:  23 , destiny: 20},
-
-                ],
-                faces: vec! [
-                    Face{base_edge: 0}, //Base
-                    Face{base_edge: 4}, //Topo
-                    Face{base_edge: 8}, //Esquerda
-                    Face{base_edge: 12}, //Direita
-                    Face{base_edge: 16}, //Frente
-                    Face{base_edge: 20}, //Fundo
-                ],
-            }
-            ,   
-            2=> // Esfera geodesica
-                Self{
-
-                }
-            ,   
-            3=> // Cilindro decagonal
-                Self{
-
-                }
-            ,   
-            _=>return Err("Polyhedron::generate -> opcao invalida")
+    for (px, py, pz, sx, sy, sz) in partes {
+        let m = Matriz4::transladar(px, py, pz).multiplicar_matrizes(Matriz4::escalar(sx, sy, sz));
+        for &v in &base.vertices {
+            todos_v.push(m.transformar_ponto(v).escalar(fator_escala));
         }
+        for f in &base.faces {
+            todas_f.push(f.iter().map(|&idx| idx + deslocamento).collect());
+        }
+        deslocamento += base.vertices.len();
+    }
+    Malha {
+        vertices: todos_v,
+        faces: todas_f,
     }
 }
 
+pub fn criar_malha_terreno(largura: f64, profundidade: f64, espessura: f64) -> Malha {
+    let base = criar_malha_cubo(1.0);
+    let m = Matriz4::transladar(0.0, -espessura * 0.5, 0.0)
+        .multiplicar_matrizes(Matriz4::escalar(largura, espessura, profundidade));
+    Malha {
+        vertices: base.vertices.into_iter().map(|v| m.transformar_ponto(v)).collect(),
+        faces: base.faces,
+    }
+} 
 
-pub fn polyhedrons(){
-    
-    let mut polyhedrons = Vec::with_capacity(5);
+pub fn criar_malha_marcador(lx: f64, ay: f64, pz: f64) -> Malha {
+    let base = criar_malha_cubo(1.0);
+    let m = Matriz4::escalar(lx, ay, pz);
+    Malha {
+        vertices: base.vertices.into_iter().map(|v| m.transformar_ponto(v)).collect(),
+        faces: base.faces,
+    }
+}
 
-    // Cilindro de 8 lados
-    let mut cylinder = Polyhedron {
-        vertexes: vec! [
-    
-            Vertex { x: 2 as f32, y: 0 as f32, z: 0 as f32 }, 
-            Vertex { x: 1.4142135 as f32, y: 0 as f32, z: 1.4142135 as f32 },
-            Vertex { x: 0 as f32, y: 0 as f32, z: 2 as f32 }, 
-            Vertex { x: -1.4142135 as f32, y: 0 as f32, z: 1.4142135 as f32 }, 
-            Vertex { x: -2 as f32, y: 0 as f32, z: 0 as f32 }, 
-            Vertex { x: -1.4142135 as f32, y: 0 as f32, z: -1.4142135 as f32 }, 
-            Vertex { x: 0 as f32, y: 0 as f32, z: -2 as f32 }, 
-            Vertex { x: 1.4142135 as f32, y: 0 as f32, z: -1.4142135 as f32 }, 
+pub fn calcular_normal_face(
+    v0: Vetor3,
+    v1: Vetor3,
+    v2: Vetor3,
+    dica_centro: Option<Vetor3>,
+) -> Vetor3 {
+    let mut n = v1.subtrair(v0).produto_vetorial(v2.subtrair(v0)).normalizar();
+    if let Some(c) = dica_centro {
+        if n.produto_escalar(v0.subtrair(c)) < 0.0 {
+            n = n.escalar(-1.0);
+        }
+    }
+    n
+} 
 
-            // Topo (y = 5) - 8 vértices octogonais
-            Vertex { x: 2 as f32, y: 5 as f32, z: 0 as f32 }, 
-            Vertex { x: 1.4142135 as f32, y: 5 as f32, z: 1.4142135 as f32 }, 
-            Vertex { x: 0 as f32, y: 5 as f32, z: 2 as f32 }, 
-            Vertex { x: -1.4142135 as f32, y: 5 as f32, z: 1.4142135 as f32 }, 
-            Vertex { x: -2 as f32, y: 5 as f32, z: 0 as f32 }, 
-            Vertex { x: -1.4142135 as f32, y: 5 as f32, z: -1.4142135 as f32 },
-            Vertex { x: 0 as f32, y: 5 as f32, z: -2 as f32 },
-            Vertex { x: 1.4142135 as f32, y: 5 as f32, z: -1.4142135 as f32 },
-        ],
-        edges: vec! [
-            // Base (8 arestas: índices 0..7)
-            Edge { origin: 0, destiny: 1 }, // Base
-            Edge { origin: 1, destiny: 2 },
-            Edge { origin: 2, destiny: 3 },
-            Edge { origin: 3, destiny: 4 },
-            Edge { origin: 4, destiny: 5 },
-            Edge { origin: 5, destiny: 6 },
-            Edge { origin: 6, destiny: 7 },
-            Edge { origin: 7, destiny: 0 },
-
-            // Topo (8 arestas: índices 8..15)
-            Edge { origin: 8, destiny: 9 }, // Topo
-            Edge { origin: 9, destiny: 10 },
-            Edge { origin: 10, destiny: 11 },
-            Edge { origin: 11, destiny: 12 },
-            Edge { origin: 12, destiny: 13 },
-            Edge { origin: 13, destiny: 14 },
-            Edge { origin: 14, destiny: 15 },
-            Edge { origin: 15, destiny: 8 },
-
-            // Laterais (8 arestas verticais conectando base ao topo: índices 16..23)
-            Edge { origin: 0, destiny: 8 }, // Lado 0
-            Edge { origin: 1, destiny: 9 }, // Lado 1
-            Edge { origin: 2, destiny: 10 }, // Lado 2
-            Edge { origin: 3, destiny: 11 }, // Lado 3
-            Edge { origin: 4, destiny: 12 }, // Lado 4
-            Edge { origin: 5, destiny: 13 }, // Lado 5
-            Edge { origin: 6, destiny: 14 }, // Lado 6
-            Edge { origin: 7, destiny: 15 }, // Lado 7
-        ],
-        faces: vec! [
-            Face { base_edge: 0 },  // Base (primeira aresta da base: índice 0)
-            Face { base_edge: 8 },  // Topo (primeira aresta do topo: índice 8)
-            Face { base_edge: 16 }, // Lateral 0 (primeira aresta lateral: índice 16)
-            Face { base_edge: 17 }, // Lateral 1
-            Face { base_edge: 18 }, // Lateral 2
-            Face { base_edge: 19 }, // Lateral 3
-            Face { base_edge: 20 }, // Lateral 4
-            Face { base_edge: 21 }, // Lateral 5
-            Face { base_edge: 22 }, // Lateral 6
-            Face { base_edge: 23 }, // Lateral 7
-        ],
+pub fn calcular_normais_vertices(
+    malha: &Malha,
+    para_fora_do_centro: bool,
+) -> (Vec<Vetor3>, Vec<Vetor3>) {
+    let centro = if para_fora_do_centro && !malha.vertices.is_empty() {
+        let mut soma = Vetor3::novo(0.0, 0.0, 0.0);
+        for &v in &malha.vertices {
+            soma = soma.somar(v);
+        }
+        Some(soma.escalar(1.0 / (malha.vertices.len() as f64)))
+    } else {
+        None
     };
 
-    polyhedrons.push(cubo);
-    polyhedrons.push(cylinder);
-    
-}
+    let mut normais_faces = Vec::with_capacity(malha.faces.len());
+    let mut acum_vertices = vec![Vetor3::novo(0.0, 0.0, 0.0); malha.vertices.len()];
 
-pub fn normais_faces_cubo(Polyhedron: cubo){
+    for f in &malha.faces {
+        let p0 = malha.vertices[f[0]];
+        let p1 = malha.vertices[f[1]];
+        let p2 = malha.vertices[f[2]];
+        let nf = calcular_normal_face(p0, p1, p2, centro);
+        normais_faces.push(nf);
+        for &vi in f {
+            acum_vertices[vi] = acum_vertices[vi].somar(nf);
+        }
+    }
 
-<<<<<<< HEAD
-}
-=======
-}
->>>>>>> 8944398399ad256b36c4474d4e0847d711dd5eaa
+    let normais_vertices = acum_vertices.into_iter().map(|v| v.normalizar()).collect();
+    (normais_faces, normais_vertices)
+} 
+
