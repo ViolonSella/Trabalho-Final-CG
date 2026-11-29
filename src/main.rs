@@ -1,5 +1,6 @@
 
 mod geometria;
+mod iluminacao;
 fn main() {
     const screenWidth : u32 = 800;
     const screenHeight : u32 = 450;

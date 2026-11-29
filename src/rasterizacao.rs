@@ -1,7 +1,13 @@
-// Arquivo para fillpoly
+// Arquivo para fillpoly e pipeline de alvy ray
 
-mod matematica;
-mod iluminacao;
+use crate::matematica::{Matriz4, Vetor3};
+use crate::iluminacao::{calcular_luminosidade_poliedro};
+
+pub fn calcular_visibilidade(){
+    
+}
+
+pub fn 
 
 pub fn raster_poli(){
 

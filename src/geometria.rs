@@ -1,5 +1,6 @@
 // Arquivo armazenador das estruturas geometricas dos objetos do jogo (Malhas)
-use crate::matematica::{Matriz4, Vetor3} 
+
+use crate::matematica::{Matriz4, Vetor3}; 
 #[derive(Clone)] 
 pub struct Malha {
     pub vertices: Vec<Vetor3>, 
@@ -31,11 +32,11 @@ pub fn criar_malha_cubo(aresta: f64) -> Malha {
 
 pub fn criar_malha_esfera(raio: f64, pilhas: usize, fatias: usize) -> Malha {
     let mut vertices = vec![Vetor3::novo(0.0, raio, 0.0)];
-    for i in 1..pilhas {
-        let phi = std::f64::consts::PI * (i as f64) / (pilhas as f64);
-        let (sin_phi, cos_phi) = phi.sin_cos();
-        for j in 0..fatias {
-            let theta = 2.0 * std::f64::consts::PI * (j as f64) / (fatias as f64);
+    for i in 1..pilhas { //Paralelos
+        let phi = std::f64::consts::PI * (i as f64) / (pilhas as f64); 
+        let (sin_phi, cos_phi) = phi.sin_cos(); 
+        for j in 0..fatias { //Meridianos
+            let theta = 2.0 * std::f64::consts::PI * (j as f64) / (fatias as f64); 
             let (sin_th, cos_th) = theta.sin_cos();
             vertices.push(Vetor3::novo(
                 raio * sin_phi * cos_th,
@@ -168,5 +169,17 @@ pub fn calcular_normais_vertices(
 
     let normais_vertices = acum_vertices.into_iter().map(|v| v.normalizar()).collect();
     (normais_faces, normais_vertices)
-} 
+}
+
+pub fn calcular_centroide_face(poliedro: &Malha)->Vec<Vetor3>{
+    let mut vetor:Vec<Vetor3>;
+    let mut soma = Vetor3::novo(0.0, 0.0, 0.0);
+    for f in &poliedro.faces {
+        for i in poliedro.vertices[f].len(){
+            soma = soma.somar(poliedro.vertices[f]);
+        }
+        vetor.push(soma/poliedro.vertices[f].len());
+    }
+    return vetor;
+}
 
