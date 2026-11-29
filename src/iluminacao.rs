@@ -2,54 +2,125 @@
 // Arquivo para calculos de iluminacao
 
 use crate::matematica::Vetor3;
-use crate::geometria::{calcular_centroide_face, calcular_normais_vertices, Malha};
 
-
-pub struct Ilum{ 
-    pub il:Vetor3,
-    pub ila:Vetor3,
-    pub l:Vetor3,
-    pub kamb:Vetor3,
-    pub kd:Vetor3,
-    pub ks:Vetor3,
-    pub n: f64,
+#[derive(Clone, Copy)]
+pub struct Material {
+    pub cor: Vetor3,
+    pub ka: f64,
+    pub kd: f64,
+    pub ks: f64,
+    pub brilho: f64,
+    pub emissivo: bool,
 }
 
-impl Ilum{
-    pub fn generate_specs(il:Vetor3, ila:Vetor3, l:Vetor3, kamb:Vetor3, kd:Vetor3, ks:Vetor3, n:f64)->Self{
-       Self{
-        il,
-        ila,
-        l,
-        kamb,
-        kd,
-        ks,
-        n
-       } 
+#[derive(Clone, Copy)]
+pub enum ModoSombreamento {
+    Constante,
+    Gouraud,
+    Phong,
+}
+
+impl ModoSombreamento {
+    pub fn proximo(self) -> Self {
+        match self {
+            Self::Constante => Self::Gouraud,
+            Self::Gouraud => Self::Phong,
+            Self::Phong => Self::Constante,
+        }
+    }
+
+    pub fn rotulo(self) -> &'static str {
+        match self {
+            Self::Constante => "CONSTANTE",
+            Self::Gouraud => "GOURAUD",
+            Self::Phong => "PHONG",
+        }
     }
 }
 
-pub fn calcular_r(vetor_l:Vetor3, vetor_n: Vetor3)-> Vetor3{
-    let vetor_r:Vetor3= (((vetor_l.escalar(2)).produto_escalar(vetor_n)).produto_vetorial(vetor_n)).subtrair(vetor_l);
+pub fn limitar_rgb(c: Vetor3) -> Vetor3 {
+    Vetor3::novo(
+        c.x.clamp(0.0, 255.0),
+        c.y.clamp(0.0, 255.0),
+        c.z.clamp(0.0, 255.0),
+    )
 }
 
-pub fn calcular_luminosidade_poliedro(poliedro:&Malha, vrp: Vetor3, lum_specs: Ilum){
-    let lum_face: Vec<Vetor3>;
-    let result: Vetor3;
-    let intensidade_ambiente :Vetor3;
-    let intensidade_difusa:Vetor3;
-    let intensidade_difusa_especular: Vetor3;
-
-    for i in 0..poliedro.faces.len(){
-        let L :Vetor3 = lum_specs.l.subtrair(calcular_centroide_face(poliedro)[i]).normalizar();
-        let N :Vetor3 = (calcular_normais_vertices(poliedro, true).0[i]).normalizar();
-        let R :Vetor3 = calcular_r(L, N);
-        let S :Vetor3 = vrp.subtrair(calcular_centroide_face(poliedro)[i]).normalizar();   
-        let cos_theta:f64 = N.produto_escalar(L);
-        let cos_alpha:f64 = R.produto_escalar(S);
-        intensidade_ambiente = lum_specs.ila.mult_componentes(lum_specs.kamb);
-        intensidade_difusa_especular = lum_specs.il.mult_componentes((lum_specs.kd.mult_componentes(N.produto_vetorial(L))).somar((lum_specs.ks.mult_componentes(R.produto_vetorial(S))).powf(lum_specs.n)));
-        result=(intensidade_ambiente.somar(intensidade_ambiente)).somar(intensidade_difusa_especular);
-        lum_face.push(result);
+pub fn modelo_iluminacao(
+    pos_mundo: Vetor3,
+    normal_mundo: Vetor3,
+    mat: Material,
+    pos_sol: Vetor3,
+) -> Vetor3 {
+    if mat.emissivo {
+        return limitar_rgb(mat.cor);
     }
+
+    let n = normal_mundo.normalizar();
+    let dir_luz = pos_sol.subtrair(pos_mundo).normalizar();
+    let pos_camera = Vetor3::novo(0.0, 2.0, 20.0);
+    let dir_visao = pos_camera.subtrair(pos_mundo).normalizar();
+
+    let fator_altura = ((pos_sol.y - 0.2) / 5.4).clamp(0.45, 1.0);
+    let fator_dia = 0.75 + 0.65 * fator_altura;
+    let intensidade_sol = 1.5;
+
+    let tonalidade_luz = Vetor3::novo(
+        1.0,
+        0.72 + 0.28 * fator_altura,
+        0.48 + 0.52 * fator_altura,
+    );
+
+    let ambiente = mat.cor.escalar(mat.ka * (0.65 + 0.50 * fator_altura));
+
+    let n_ponto_l = n.produto_escalar(dir_luz).max(0.0);
+    let difusa = mat
+        .cor
+        .mult_componentes(tonalidade_luz)
+        .escalar(mat.kd * n_ponto_l * intensidade_sol * fator_dia);
+
+    let fator_especular = if n_ponto_l > 0.0 {
+        let reflexo = n.escalar(2.0 * n_ponto_l).subtrair(dir_luz).normalizar();
+        let r_ponto_v = reflexo.produto_escalar(dir_visao).max(0.0);
+        r_ponto_v.powf(mat.brilho) * mat.ks * intensidade_sol * fator_dia
+    } else {
+        0.0
+    };
+
+    let especular = Vetor3::novo(255.0, 255.0, 255.0)
+        .mult_componentes(tonalidade_luz)
+        .escalar(fator_especular);
+
+    limitar_rgb(ambiente.somar(difusa).somar(especular))
+}
+
+pub fn sombreamento_constante(
+    pos_face: Vetor3,
+    normal_face: Vetor3,
+    mat: Material,
+    pos_sol: Vetor3,
+) -> Vetor3 {
+    modelo_iluminacao(pos_face, normal_face, mat, pos_sol)
+}
+
+pub fn gouraud(
+    vertices_mundo: &[Vetor3],
+    normais_vertices: &[Vetor3],
+    mat: Material,
+    pos_sol: Vetor3,
+) -> Vec<Vetor3> {
+    vertices_mundo
+        .iter()
+        .zip(normais_vertices.iter())
+        .map(|(&pm, &nm)| modelo_iluminacao(pm, nm, mat, pos_sol))
+        .collect()
+}
+
+pub fn phong(
+    pos_mundo: Vetor3,
+    normal_mundo: Vetor3,
+    mat: Material,
+    pos_sol: Vetor3,
+) -> Vetor3 {
+    modelo_iluminacao(pos_mundo, normal_mundo, mat, pos_sol)
 }
