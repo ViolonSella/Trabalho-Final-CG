@@ -1,5 +1,3 @@
-// Arquivo armazenador das estruturas geometricas dos objetos do jogo (Malhas)
-
 use crate::matematica::{Matriz4, Vetor3};
 
 #[derive(Clone)]
@@ -81,11 +79,40 @@ pub fn criar_malha_esfera(raio: f64, pilhas: usize, fatias: usize) -> Malha {
 
 pub fn criar_malha_cacto(fator_escala: f64) -> Malha {
     let partes = [
-        (0.0, 0.75, 0.0, 0.32, 1.50, 0.32),
-        (-0.34, 0.90, 0.0, 0.20, 0.55, 0.20),
-        (0.34, 0.70, 0.0, 0.20, 0.50, 0.20),
+        (0.0, 0.72, 0.0, 0.34, 0.72, 0.34),
+        (-0.34, 0.86, 0.0, 0.20, 0.34, 0.20),
+        (0.34, 0.66, 0.0, 0.20, 0.30, 0.20),
     ];
-    let base = criar_malha_cubo(1.0);
+    let base = criar_malha_esfera(1.0, 8, 10);
+    let mut todos_v = Vec::new();
+    let mut todas_f = Vec::new();
+    let mut deslocamento = 0;
+
+    for (px, py, pz, sx, sy, sz) in partes {
+        let m = Matriz4::transladar(px, py, pz).multiplicar_matrizes(Matriz4::escalar(sx, sy, sz));
+        for &v in &base.vertices {
+            todos_v.push(m.transformar_ponto(v).escalar(fator_escala));
+        }
+        for f in &base.faces {
+            todas_f.push(f.iter().map(|&idx| idx + deslocamento).collect());
+        }
+        deslocamento += base.vertices.len();
+    }
+    Malha {
+        vertices: todos_v,
+        faces: todas_f,
+    }
+}
+
+pub fn criar_malha_nuvem(fator_escala: f64) -> Malha {
+    //Conjunto de esferas/elipsoides suaves para formar nuvens volumosas!
+    let partes = [
+        (0.0, 0.14, 0.0, 0.68, 0.42, 0.46),
+        (-0.56, 0.02, 0.04, 0.46, 0.28, 0.36),
+        (0.58, 0.0, -0.03, 0.48, 0.26, 0.36),
+        (0.18, 0.26, 0.05, 0.40, 0.30, 0.34),
+    ];
+    let base = criar_malha_esfera(1.0, 8, 10);
     let mut todos_v = Vec::new();
     let mut todas_f = Vec::new();
     let mut deslocamento = 0;
@@ -170,6 +197,4 @@ pub fn calcular_normais_vertices(
 
     let normais_vertices = acum_vertices.into_iter().map(|v| v.normalizar()).collect();
     (normais_faces, normais_vertices)
-} 
-
-
+}
