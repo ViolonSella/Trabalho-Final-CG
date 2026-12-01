@@ -1,4 +1,3 @@
-//Aqui fica a implementação do HUD do jogo
 use crate::jogo::{EstadoJogo, JogoTRex3D};
 
 fn fonte_5x7(ch: char) -> Option<[u8; 7]> {
