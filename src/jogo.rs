@@ -1,9 +1,8 @@
-// Arquivo para as mecanicas de jogo 
 use rand::Rng;
 
 use crate::geometria::{
     calcular_normais_vertices, criar_malha_cacto, criar_malha_cubo, criar_malha_esfera,
-    criar_malha_marcador, criar_malha_terreno, Malha,
+    criar_malha_marcador, criar_malha_nuvem, criar_malha_terreno, Malha,
 };
 use crate::iluminacao::{gouraud, sombreamento_constante, Material, ModoSombreamento};
 use crate::matematica::{projetar_ortografico, Matriz4, VerticeProjetado, Vetor3};
@@ -31,6 +30,16 @@ pub struct CactoFundo {
     pub x: f64,
     pub y: f64,
     pub z: f64,
+    pub malha: Malha,
+}
+
+#[derive(Clone)]
+pub struct NuvemFundo {
+    pub x_inicial: f64,
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub vel_fator: f64,
     pub malha: Malha,
 }
 
@@ -86,6 +95,7 @@ pub struct JogoTRex3D {
     malha_terreno: Malha,
     malha_marcador: Malha,
     cactos_fundo: Vec<CactoFundo>,
+    nuvens_fundo: Vec<NuvemFundo>,
     marcadores: Vec<MarcadorSolo>,
     obstaculos: Vec<Obstaculo>,
     mat_trex: Material,
@@ -93,6 +103,7 @@ pub struct JogoTRex3D {
     mat_terreno: Material,
     mat_marcador: Material,
     mat_cacto_fundo: Material,
+    mat_nuvem: Material,
     mat_sol: Material,
 }
 
@@ -112,6 +123,25 @@ impl JogoTRex3D {
                 y: 0.0,
                 z,
                 malha: criar_malha_cacto(esc),
+            })
+            .collect();
+
+        // Nuvens
+        let specs_nuvens = [
+            (-8.5, 3.3, -5.5, 0.85, 0.14),
+            (-3.2, 2.5, -6.2, 0.65, 0.10),
+            (2.8, 3.6, -5.8, 0.95, 0.16),
+            (7.6, 2.7, -6.0, 0.72, 0.12),
+        ];
+        let nuvens_fundo = specs_nuvens
+            .iter()
+            .map(|&(x, y, z, esc, vel_fator)| NuvemFundo {
+                x_inicial: x,
+                x,
+                y,
+                z,
+                vel_fator,
+                malha: criar_malha_nuvem(esc),
             })
             .collect();
 
@@ -139,8 +169,8 @@ impl JogoTRex3D {
             trex_meia_aresta: 0.55,
             vel_pulo: 14.5,
             gravidade: -30.0,
-            fase_sol: 0.22,
-            vel_sol: 0.032,
+            fase_sol: 0.14,
+            vel_sol: 0.025,
             pos_sol: Vetor3::novo(0.0, 0.0, 0.0),
             vel_rolagem_base: 7.2,
             tempo_geracao: 0.6,
@@ -148,54 +178,63 @@ impl JogoTRex3D {
             apenas_wireframe: false,
             malha_cubo: criar_malha_cubo(1.1),
             malha_esfera: criar_malha_esfera(0.55, 6, 8),
-            malha_sol: criar_malha_esfera(0.65, 6, 8),
-            malha_terreno: criar_malha_terreno(28.0, 6.0, 2.0),
+            malha_sol: criar_malha_esfera(0.88, 10, 12), //Sol 3D
+            malha_terreno: criar_malha_terreno(40.0, 8.0, 14.0),
             malha_marcador: criar_malha_marcador(0.90, 0.07, 0.40),
             cactos_fundo,
+            nuvens_fundo,
             marcadores,
             obstaculos: Vec::new(),
             mat_trex: Material {
-                cor: Vetor3::novo(225.0, 115.0, 45.0),
-                ka: 0.22,
-                kd: 0.75,
-                ks: 0.38,
-                brilho: 18.0,
+                cor: Vetor3::novo(182.0, 176.0, 170.0),
+                ka: 0.28,
+                kd: 0.72,
+                ks: 0.22,
+                brilho: 14.0,
                 emissivo: false,
             },
             mat_esfera: Material {
-                cor: Vetor3::novo(56.0, 158.0, 72.0),
-                ka: 0.20,
-                kd: 0.78,
-                ks: 0.45,
-                brilho: 26.0,
+                cor: Vetor3::novo(66.0, 142.0, 52.0),
+                ka: 0.24,
+                kd: 0.76,
+                ks: 0.28,
+                brilho: 20.0,
                 emissivo: false,
             },
             mat_terreno: Material {
-                cor: Vetor3::novo(214.0, 168.0, 108.0),
-                ka: 0.32,
-                kd: 0.68,
-                ks: 0.12,
-                brilho: 8.0,
+                cor: Vetor3::novo(216.0, 174.0, 118.0),
+                ka: 0.36,
+                kd: 0.62,
+                ks: 0.04,
+                brilho: 6.0,
                 emissivo: false,
             },
             mat_marcador: Material {
-                cor: Vetor3::novo(150.0, 108.0, 62.0),
-                ka: 0.28,
-                kd: 0.70,
-                ks: 0.10,
+                cor: Vetor3::novo(156.0, 116.0, 72.0),
+                ka: 0.30,
+                kd: 0.68,
+                ks: 0.06,
                 brilho: 6.0,
                 emissivo: false,
             },
             mat_cacto_fundo: Material {
-                cor: Vetor3::novo(44.0, 128.0, 62.0),
-                ka: 0.28,
+                cor: Vetor3::novo(58.0, 128.0, 58.0),
+                ka: 0.30,
                 kd: 0.68,
-                ks: 0.18,
+                ks: 0.14,
                 brilho: 12.0,
                 emissivo: false,
             },
+            mat_nuvem: Material {
+                cor: Vetor3::novo(244.0, 247.0, 252.0),
+                ka: 0.78,
+                kd: 0.22,
+                ks: 0.04,
+                brilho: 8.0,
+                emissivo: false,
+            },
             mat_sol: Material {
-                cor: Vetor3::novo(255.0, 224.0, 58.0),
+                cor: Vetor3::novo(255.0, 226.0, 66.0),
                 ka: 1.0,
                 kd: 0.0,
                 ks: 0.0,
@@ -207,10 +246,16 @@ impl JogoTRex3D {
         jogo
     }
 
+    fn matriz_camera(&self) -> Matriz4 {
+        Matriz4::transladar(0.0, -0.6, -10.5)
+            .multiplicar_matrizes(Matriz4::rotacionar_x(0.18))
+            .multiplicar_matrizes(Matriz4::rotacionar_y(-0.14))
+    }
+
     pub fn calcular_posicao_sol(&self) -> Vetor3 {
-        let x = 11.0 - self.fase_sol * 22.0;
-        let y = 0.8 + 4.6 * (std::f64::consts::PI * self.fase_sol).sin();
-        Vetor3::novo(x, y, -4.2)
+        let x = 10.5 - self.fase_sol * 21.0;
+        let y = 2.4 + 2.8 * (std::f64::consts::PI * self.fase_sol).sin();
+        Vetor3::novo(x, y, -5.8)
     }
 
     pub fn reiniciar_estado(&mut self) {
@@ -219,7 +264,7 @@ impl JogoTRex3D {
         self.obstaculos_ultrapassados = 0;
         self.trex_y = self.trex_meia_aresta;
         self.trex_vy = 0.0;
-        self.fase_sol = 0.22;
+        self.fase_sol = 0.14;
         self.pos_sol = self.calcular_posicao_sol();
         self.tempo_geracao = 0.6;
         self.obstaculos.clear();
@@ -227,6 +272,9 @@ impl JogoTRex3D {
         for c in &mut self.cactos_fundo {
             c.x = c.x_inicial;
             c.y = 0.0;
+        }
+        for n in &mut self.nuvens_fundo {
+            n.x = n.x_inicial;
         }
         for m in &mut self.marcadores {
             m.x = m.x_inicial;
@@ -271,6 +319,19 @@ impl JogoTRex3D {
     pub fn atualizar_simulacao<R: Rng + ?Sized>(&mut self, dt: f64, rng: &mut R) {
         self.fase_sol = (self.fase_sol + self.vel_sol * dt) % 1.0;
         self.pos_sol = self.calcular_posicao_sol();
+
+        //Nuvens 
+        let vel_base_nuvem = if self.estado == EstadoJogo::Jogando {
+            self.vel_rolagem_base + (self.pontuacao * 0.12).min(5.5)
+        } else {
+            self.vel_rolagem_base * 0.35
+        };
+        for n in &mut self.nuvens_fundo {
+            n.x -= vel_base_nuvem * n.vel_fator * dt;
+            if n.x < -14.5 {
+                n.x += 29.0;
+            }
+        }
 
         if self.estado != EstadoJogo::Jogando {
             return;
@@ -358,9 +419,13 @@ impl JogoTRex3D {
             .map(|n| mat_modelo.transformar_normal(n))
             .collect();
 
+        let mat_cam = self.matriz_camera();
         let proj_v: Vec<VerticeProjetado> = vertices_mundo
             .iter()
-            .map(|&v| projetar_ortografico(v, self.largura_render, self.altura_render))
+            .map(|&v| {
+                let v_cam = mat_cam.transformar_ponto(v);
+                projetar_ortografico(v_cam, self.largura_render, self.altura_render)
+            })
             .collect();
 
         let cores_vertices = match self.modo_sombreamento {
@@ -411,10 +476,10 @@ impl JogoTRex3D {
     }
 
     pub fn renderizar_cena(&self) -> Vec<u32> {
-        let alt_sol = ((self.pos_sol.y - 0.8) / 4.6).clamp(0.0, 1.0);
-        let ceu_r = (235.0 * (1.0 - alt_sol) + 110.0 * alt_sol) as u32;
-        let ceu_g = (135.0 * (1.0 - alt_sol) + 185.0 * alt_sol) as u32;
-        let ceu_b = (95.0 * (1.0 - alt_sol) + 240.0 * alt_sol) as u32;
+        let alt_sol = ((self.pos_sol.y - 2.4) / 2.8).clamp(0.0, 1.0);
+        let ceu_r = (235.0 * (1.0 - alt_sol) + 115.0 * alt_sol) as u32;
+        let ceu_g = (135.0 * (1.0 - alt_sol) + 175.0 * alt_sol) as u32;
+        let ceu_b = (95.0 * (1.0 - alt_sol) + 235.0 * alt_sol) as u32;
         let cor_ceu = Vetor3::novo(ceu_r as f64, ceu_g as f64, ceu_b as f64);
 
         let total_px = self.largura_render * self.altura_render;
@@ -428,6 +493,16 @@ impl JogoTRex3D {
             Matriz4::transladar(self.pos_sol.x, self.pos_sol.y, self.pos_sol.z),
             self.mat_sol,
         );
+
+        for n in &self.nuvens_fundo {
+            self.renderizar_malha(
+                &mut fb,
+                &mut zb,
+                &n.malha,
+                Matriz4::transladar(n.x, n.y, n.z),
+                self.mat_nuvem,
+            );
+        }
 
         for c in &self.cactos_fundo {
             self.renderizar_malha(
