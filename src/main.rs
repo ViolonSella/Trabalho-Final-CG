@@ -1,4 +1,3 @@
-//Função Main...
 mod geometria;
 mod hud;
 mod iluminacao;
