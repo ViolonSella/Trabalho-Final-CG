@@ -1,5 +1,3 @@
-// Arquivo para calculos de iluminacao
-
 use crate::matematica::Vetor3;
 
 #[derive(Clone, Copy)]
