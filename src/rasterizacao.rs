@@ -1,5 +1,3 @@
-// Arquivo para fillpoly e pipeline de alvy ray 
-
 use crate::iluminacao::{limitar_rgb, phong, Material, ModoSombreamento};
 use crate::matematica::{Vetor3, VerticeProjetado};
 
@@ -115,7 +113,6 @@ pub fn desenhar_linha_2d(
     }
 }
 
-//Devaneio + Z-Buffer ajustado!
 #[allow(clippy::too_many_arguments)]
 pub fn preencher_poligono(
     fb: &mut [Vetor3],
